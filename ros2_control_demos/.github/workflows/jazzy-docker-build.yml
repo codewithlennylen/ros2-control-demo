@@ -1,0 +1,44 @@
+name: Build Jazzy Dockerfile
+# description: builds the dockerfile contained within the repo
+
+on:
+  pull_request: &event
+    branches:
+      - jazzy
+    paths:
+      - '**.hpp'
+      - '**.cpp'
+      - Dockerfile/**
+      - '.github/workflows/jazzy-docker-build.yml'
+      - '**/package.xml'
+      - '**/CMakeLists.txt'
+      - '**.xacro'
+      - '**.py'
+      - '**.yaml'
+      - '!.pre-commit-config.yaml'
+      - 'ros2_control_demos.jazzy.repos'
+      - '**.msg'
+      - '**.onnx'
+      - '**.json'
+  push: *event
+  schedule:
+    # Run every morning to detect broken dependencies
+    - cron: '13 4 * * MON-FRI'
+
+
+concurrency:
+  # PR runs share a group per PR, so a new push cancels the superseded run.
+  # All other runs (push, schedule, manual) get a unique group: a group holds only one
+  # pending run, so sharing one would silently drop queued branch/scheduled runs.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: jazzy
+    - name: Build the Docker image
+      run: docker build --file Dockerfile/Dockerfile --tag ros2_control_demos_jazzy --build-arg ROS_DISTRO=jazzy .

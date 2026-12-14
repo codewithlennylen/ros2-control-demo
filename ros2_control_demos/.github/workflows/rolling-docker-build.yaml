@@ -1,0 +1,50 @@
+name: Build Rolling Dockerfile
+# description: builds the dockerfile contained within the repo
+
+on:
+  pull_request: &event
+    branches:
+      - master
+    paths:
+      - '**.hpp'
+      - '**.cpp'
+      - Dockerfile/**
+      - '.github/workflows/rolling-docker-build.yaml'
+      - '**/package.xml'
+      - '**/CMakeLists.txt'
+      - '**.xacro'
+      - '**.py'
+      - '**.yaml'
+      - '!.pre-commit-config.yaml'
+      - 'ros2_control_demos.rolling.repos'
+      - 'ros2_control_demos.lyrical.repos'
+      - '**.xml'
+      - '**.msg'
+      - '**.onnx'
+      - '**.json'
+  push: *event
+  schedule:
+    # Run every morning to detect broken dependencies
+    - cron: '23 4 * * MON-FRI'
+
+
+concurrency:
+  # PR runs share a group per PR, so a new push cancels the superseded run.
+  # All other runs (push, schedule, manual) get a unique group: a group holds only one
+  # pending run, so sharing one would silently drop queued branch/scheduled runs.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ROS_DISTRO: [rolling, lyrical]
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: master
+    - name: Build the Docker image
+      run: docker build --file Dockerfile/Dockerfile --tag ros2_control_demos_${{ matrix.ROS_DISTRO }} --build-arg ROS_DISTRO=${{ matrix.ROS_DISTRO }} .

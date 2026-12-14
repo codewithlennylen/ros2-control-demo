@@ -18,7 +18,7 @@ Instead of forwarding raw X11/OpenGL calls to the macOS host, this setup renders
 ### Quick Start
 1. **Launch the container with port `5900` published:**
    ```bash
-   docker run -it --rm -p 5900:5900 -v $(pwd):/ws <your-image-name> bash
+   docker run -it --rm -p 5900:5900 -v $(pwd):/ws -w /ws althack/ros2:jazzy-gazebo bash
    ```
    *(If macOS Screen Sharing is enabled on port `5900`, map `-p 5901:5900` instead.)*
 

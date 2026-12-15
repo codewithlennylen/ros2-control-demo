@@ -1,5 +1,8 @@
 build/
 install/
 log/
+.vscode/
 
 *.pyc
+core
+iterm-ros2-control-demo.txt
